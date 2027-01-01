@@ -1,0 +1,50 @@
+// Runs the Opus-MT model in its own thread, so the extension's pages stay responsive.
+import { pipeline, env } from './vendor/transformers.min.js';
+
+env.cacheKey = 'opus-mt'; // also used in opus.js
+env.useWasmCache = false;
+env.backends.onnx.wasm.numThreads = 1; // more was barely faster when measured
+env.backends.onnx.wasm.wasmPaths = {
+  mjs: new URL('./vendor/ort-wasm-simd-threaded.mjs', import.meta.url).href,
+  wasm: new URL('./vendor/ort-wasm-simd-threaded.wasm', import.meta.url).href,
+};
+
+const loaded = new Map(); // model id -> promise of a translator
+
+function load(model, download) {
+  if (!loaded.has(model.id)) {
+    // Only the setup page may go online. Otherwise the model has to be saved already.
+    env.allowLocalModels = !download;
+    const progress = new Map();
+    loaded.set(model.id, pipeline('translation', model.id, {
+      revision: model.revision,
+      dtype: 'q8',
+      device: 'wasm',
+      local_files_only: !download,
+      progress_callback: ({ status, file, loaded: bytes, total }) => {
+        if (status !== 'progress' || !file.endsWith('.onnx')) return;
+        progress.set(file, bytes / total);
+        // The two model files are about the same size.
+        postMessage({ progress: [...progress.values()].reduce((a, b) => a + b, 0) / 2 });
+      },
+    }).catch((error) => {
+      loaded.delete(model.id);
+      throw error;
+    }));
+  }
+  return loaded.get(model.id);
+}
+
+let queue = Promise.resolve(); // the model handles one sentence at a time
+
+onmessage = ({ data: { id, model, text, download } }) => {
+  queue = queue.then(async () => {
+    try {
+      const translate = await load(model, download);
+      const [{ translation_text: translation }] = await translate(text);
+      postMessage({ id, translation });
+    } catch (error) {
+      postMessage({ id, error: String(error?.message ?? error) });
+    }
+  });
+};

@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; }
+body { font: 14px/1.5 system-ui, sans-serif; margin: 0; }
+body.popup { width: 260px; padding: 14px; box-sizing: border-box; }
+body.setup { max-width: 34rem; margin: 12vh auto; padding: 0 1.5rem; font-size: 16px; }
+h1 { font-size: 1.15em; margin: 0 0 .6em; }
+label { display: block; margin: .7em 0; }
+input[type=range] { width: 100%; margin: .3em 0 0; accent-color: #d97706; }
+input[type=checkbox] { accent-color: #d97706; }
+button { font: inherit; padding: .5em 1em; cursor: pointer; }
+progress { width: 100%; accent-color: #d97706; }
+[hidden] { display: none !important; }

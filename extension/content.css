@@ -1,0 +1,21 @@
+.sprinkle-translate-sentence {
+  cursor: pointer !important;
+  padding: 0.1em 0.25em !important;
+  border-radius: 0.3em !important;
+  background: rgb(251 191 36 / 32%) !important;
+  -webkit-box-decoration-break: clone !important;
+  box-decoration-break: clone !important;
+  transition: background 0.15s !important;
+}
+.sprinkle-translate-sentence:hover,
+.sprinkle-translate-sentence:focus-visible {
+  background: rgb(251 191 36 / 55%) !important;
+}
+/* Clicked, so showing the original English. */
+.sprinkle-translate-sentence.sprinkle-translate-original {
+  background: rgb(96 165 250 / 25%) !important;
+}
+.sprinkle-translate-sentence.sprinkle-translate-original:hover,
+.sprinkle-translate-sentence.sprinkle-translate-original:focus-visible {
+  background: rgb(96 165 250 / 42%) !important;
+}
