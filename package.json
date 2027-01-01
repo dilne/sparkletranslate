@@ -1,0 +1,16 @@
+{
+  "name": "sprinkle-translate",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=120000 tests/*.test.js",
+    "test:unit": "node --test tests/unit.test.js",
+    "test:browser": "node --test --test-timeout=120000 tests/browser.test.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}
