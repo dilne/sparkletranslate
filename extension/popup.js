@@ -27,6 +27,11 @@ const $ = (id) => document.getElementById(id);
     chrome.storage.local.set({ level: settings.level });
   };
 
+  $('words').onchange = () => {
+    settings.words = $('words').checked;
+    chrome.storage.local.set({ words: settings.words });
+  };
+
   $('percent').value = settings.percent;
   const showPercent = () => { $('percent-value').textContent = `${$('percent').value}%`; };
   showPercent();
@@ -46,12 +51,14 @@ const $ = (id) => document.getElementById(id);
 
   function showEngine() {
     const [chromeOption, opusOption] = $('engine').options;
-    const { opus: model, noChrome, onlyLevel } = LANGUAGES[settings.language];
+    const { opus: model, noChrome, noWords, onlyLevel } = LANGUAGES[settings.language];
     chromeOption.disabled = noChrome || !('Translator' in self);
     opusOption.disabled = !model;
     opusOption.textContent = model?.label ?? 'Opus-MT';
     $('level').value = usableLevel(settings);
     $('level').disabled = Boolean(onlyLevel);
+    $('words').checked = settings.words && !noWords;
+    $('words').disabled = Boolean(noWords);
     $('engine').value = usableEngine(settings) ?? '';
     showSetupIfNeeded();
   }

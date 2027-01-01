@@ -1,5 +1,7 @@
 (() => {
   const MARK = 'sprinkle-translate-sentence';
+  const MAX_WORD_TRIES = 3; // words to try in a sentence before giving up on it
+  const MAX_WORD_SENTENCE_CHARS = 180; // longer ones take too long to translate for one word
   const MAX_RUN_CHARS = 20000; // skip absurdly long paragraphs, which would slow the page down
   const MARGIN = 400; // how far off screen to translate ahead, in pixels
   // Never touched, and a sentence containing one of these is left alone.
@@ -33,7 +35,7 @@
         } else if (child.nodeType !== Node.ELEMENT_NODE) {
           continue;
         } else if (child.classList.contains(MARK)) {
-          run.push({ text: originals.get(child)?.english ?? child.textContent, node: null });
+          run.push({ text: originals.get(child)?.english ?? child.textContent, node: null, translated: true });
         } else if (child.tagName === 'BR') {
           flush();
         } else {
@@ -62,13 +64,47 @@
   }
 
   // Picks by hash rather than at random, so a page looks the same when revisited.
-  function isChosen(text) {
+  function hashOf(text) {
     let hash = 2166136261;
     for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
     hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
-    return ((hash ^ (hash >>> 13)) >>> 0) % 100 < settings.percent;
+    return (hash ^ (hash >>> 13)) >>> 0;
+  }
+  const isChosen = (text) => hashOf(text) % 100 < settings.percent;
+
+  // Where text sits in the page, if it's entirely inside one replaceable text node.
+  function locate(run, start, raw) {
+    let offset = 0;
+    for (const { text, node } of run) {
+      if (start < offset + text.length) {
+        return node && start + raw.length <= offset + text.length ? { node, start: start - offset, raw } : null;
+      }
+      offset += text.length;
+    }
+    return null;
   }
 
+  function hasTranslation(run, start, end) {
+    let offset = 0;
+    return run.some(({ text, translated }) => {
+      const overlaps = offset < end && offset + text.length > start;
+      offset += text.length;
+      return translated && overlaps;
+    });
+  }
+
+  // Everyday words to try swapping, for a sentence that can't be swapped whole.
+  function pickWords(run, start, raw) {
+    if (!settings.words || LANGUAGES[settings.language].noWords) return [];
+    if (raw.length > MAX_WORD_SENTENCE_CHARS || raw.includes('\uFFFC')) return [];
+    return swappableWords(raw)
+      .map(({ word, index, noun }) => ({ word, noun, place: locate(run, start + index, word) }))
+      .filter(({ place }) => place)
+      .sort((a, b) => hashOf(raw + a.word) - hashOf(raw + b.word))
+      .slice(0, MAX_WORD_TRIES);
+  }
+
+  // Returns { clean, place } for whole sentences and { clean, words } for single words.
   function pickSentences(block) {
     const picked = [];
     for (const run of textRuns(block)) {
@@ -79,18 +115,14 @@
         if (raw.length > MAX_SENTENCE_CHARS) continue;
         const start = sentence.start + sentence.text.indexOf(raw);
         const clean = raw.replace(/\s+/g, ' ');
-        if (!suitsLevel(clean, usableLevel(settings)) || !isChosen(clean)) continue;
+        if (!isChosen(clean) || hasTranslation(run, start, start + raw.length)) continue;
 
-        // Only take sentences that sit entirely inside one text node.
-        let offset = 0;
-        for (const { text, node } of run) {
-          if (start < offset + text.length) {
-            if (node && start + raw.length <= offset + text.length) {
-              picked.push({ node, start: start - offset, raw, clean });
-            }
-            break;
-          }
-          offset += text.length;
+        const place = suitsLevel(clean, usableLevel(settings)) && locate(run, start, raw);
+        if (place) {
+          picked.push({ clean, place });
+        } else {
+          const words = pickWords(run, start, raw);
+          if (words.length) picked.push({ clean, words });
         }
       }
     }
@@ -155,8 +187,10 @@
         return;
       }
       // Each swap moves the text around, so look again every time.
-      const text = pickSentences(block).find(({ clean }) => !tried.has(clean))?.clean;
-      if (!text) return;
+      const left = pickSentences(block).filter(({ clean }) => !tried.has(clean));
+      const next = left.find(({ place }) => place) ?? left[0]; // whole sentences first
+      if (!next) return;
+      const text = next.clean;
       tried.add(text);
 
       let reply;
@@ -166,14 +200,18 @@
           language: settings.language,
           engine: settings.engine,
           texts: [text],
+          words: next.words?.map(({ word, noun }) => ({ word, noun })),
         });
       } catch {
         return; // the extension was reloaded or removed
       }
       if (startedIn !== generation || !reply?.translations) return;
       // Last to first, so earlier positions in the same text node stay correct.
-      for (const sentence of pickSentences(block).reverse()) {
-        if (sentence.clean === text) swapIn(sentence, reply.translations[0]);
+      for (const { clean, place, words } of pickSentences(block).reverse()) {
+        if (clean !== text) continue;
+        if (place) swapIn(place, reply.translations[0]);
+        const match = words?.find(({ word }) => word === reply.match?.word);
+        if (match) swapIn(match.place, reply.match.translation);
       }
     }
   }

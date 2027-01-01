@@ -5,6 +5,7 @@
 // - opus: optional, a model for browsers without Chrome's translator. It's pinned to one
 //   revision so it can't change unexpectedly. `bundled` ones are in the models folder.
 // - noChrome: Chrome's translator doesn't support this language.
+// - noWords: don't swap single words, because words.js can't match them in this language.
 // - onlyLevel: keeps to one level, for translators that are only good enough for that.
 const LANGUAGES = {
   es: {
@@ -26,6 +27,7 @@ const LANGUAGES = {
   cy: {
     name: 'Welsh (experimental)',
     noChrome: true,
+    noWords: true,
     onlyLevel: 'beginner',
     opus: {
       id: 'techiaith/mt-dspec-health-en-cy',
@@ -41,6 +43,7 @@ const DEFAULT_SETTINGS = {
   engine: 'chrome', // or 'opus'
   level: 'beginner',
   percent: 100,
+  words: true, // swap single words in sentences that are too hard
   disabledSites: [],
 };
 

@@ -4,7 +4,8 @@ import { pipeline, env } from './vendor/transformers.min.js';
 env.cacheKey = 'opus-mt'; // also used in opus.js
 env.useWasmCache = false;
 env.localModelPath = new URL('./models/', import.meta.url).href;
-env.backends.onnx.wasm.numThreads = 1; // more was barely faster when measured
+// Half the cores, up to 4. Long sentences take about twice as long with only one.
+env.backends.onnx.wasm.numThreads = Math.min(4, Math.ceil(navigator.hardwareConcurrency / 2));
 env.backends.onnx.wasm.wasmPaths = {
   mjs: new URL('./vendor/ort-wasm-simd-threaded.mjs', import.meta.url).href,
   wasm: new URL('./vendor/ort-wasm-simd-threaded.wasm', import.meta.url).href,

@@ -21,13 +21,14 @@ const engines = {
   },
 };
 
-async function translateAll({ texts, ...choice }) {
+// With `words`, also finds the first of them that can be swapped in the (only) text.
+async function translateAll({ texts, words = [], ...choice }) {
   const { language } = choice;
   if (texts.some((text) => text.length > MAX_SENTENCE_CHARS)) throw new Error('Text too long');
   const engine = usableEngine(choice);
   if (!engine) throw new Error(`No translator available for ${language}`);
   if (engine === 'opus' && !(await isOpusReady(language))) throw new Error('Setup needed');
-  return Promise.all(texts.map(async (text) => {
+  const translate = async (text) => {
     const key = `${engine}:${language}:${text}`;
     if (!cache.has(key)) {
       const translated = await engines[engine](text, language);
@@ -36,13 +37,21 @@ async function translateAll({ texts, ...choice }) {
       return translated;
     }
     return cache.get(key);
-  }));
+  };
+
+  const translations = await Promise.all(texts.map(translate));
+  for (const { word, noun } of words) {
+    const alone = await translate(word);
+    const translation = findTranslatedWord({ language, word, noun, alone, sentence: translations[0] });
+    if (translation) return { translations, match: { word, translation } };
+  }
+  return { translations };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type !== 'offscreen-translate') return;
   translateAll(message).then(
-    (translations) => sendResponse({ translations }),
+    sendResponse,
     (error) => sendResponse({ error: String(error) }),
   );
   return true;

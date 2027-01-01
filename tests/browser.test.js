@@ -9,7 +9,7 @@ import puppeteer from 'puppeteer-core';
 
 const fixture = readFileSync(new URL('fixture.html', import.meta.url));
 const SENTENCE = '.sprinkle-translate-sentence';
-const SETTINGS = { enabled: true, language: 'cy', level: 'beginner', percent: 100, disabledSites: [] };
+const SETTINGS = { enabled: true, language: 'cy', level: 'beginner', percent: 100, words: true, disabledSites: [] };
 
 let server, browser, extensionUrl, popup, page;
 
@@ -109,11 +109,42 @@ test('refuses very long text', async () => {
   assert.match(reply.error, /too long/);
 });
 
+test('swaps one word in a sentence that is too hard to translate whole', async () => {
+  // Spanish needs a download, so stand in for its translator.
+  const target = await browser.waitForTarget((t) => t.url().endsWith('/offscreen.html'));
+  const offscreen = await target.asPage();
+  await offscreen.evaluate(() => {
+    const fake = {
+      'Notwithstanding prior jurisprudence, the old house remained standing beside the bank.':
+        'No obstante la jurisprudencia previa, la antigua casa seguía en pie en la orilla.',
+      house: 'casa', bank: 'banco', old: 'viejo',
+    };
+    globalThis.isOpusReady = async () => true;
+    engines.opus = async (text) => fake[text] ?? 'nada';
+  });
+  await saveSettings({ language: 'es', engine: 'opus', level: 'beginner' });
+  await page.evaluate(() => {
+    const p = Object.assign(document.createElement('p'), { id: 'hard' });
+    p.innerHTML = 'Notwithstanding <a href="#x">prior jurisprudence</a>, the old house remained <b>standing</b> beside the bank.';
+    document.querySelector('#plain').after(p);
+  });
+  await waitForTranslations(1, '#hard');
+  assert.deepEqual(await translated('#hard'), [{ lang: 'es', text: 'casa' }]);
+  await page.click(`#hard ${SENTENCE}`);
+  assert.deepEqual(await translated('#hard'), [{ lang: 'en', text: 'house' }]);
+
+  await saveSettings({ words: false });
+  await waitForTranslations(0, '#hard');
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  assert.deepEqual(await translated('#hard'), []);
+});
+
 test('the popup shows the right choices for each language', async () => {
   await popup.goto(`${extensionUrl}popup.html`);
   const level = () => popup.$eval('#level', (select) => [select.value, select.disabled]);
   assert.equal(await popup.$eval('#language', (select) => select.value), 'cy');
   assert.deepEqual(await level(), ['beginner', true]);
+  assert.equal(await popup.$eval('#words', (box) => box.disabled), true);
   assert.equal(await popup.$eval('#setup', (button) => button.hidden), true);
 
   await popup.select('#language', 'es');

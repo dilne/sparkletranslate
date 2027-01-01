@@ -10,12 +10,14 @@ const read = (file) => readFileSync(new URL(file, dir), 'utf8');
 function load({ hasChromeTranslator = true } = {}) {
   const self = hasChromeTranslator ? { Translator: {} } : {};
   return vm.runInNewContext(
-    `${read('settings.js')}\n${read('levels.js')}
-    ({ LANGUAGES, DEFAULT_SETTINGS, LEVELS, suitsLevel, usableEngine, usableLevel })`,
+    `${read('settings.js')}\n${read('levels.js')}\n${read('words.js')}
+    ({ LANGUAGES, DEFAULT_SETTINGS, LEVELS, WORD_FORMS, suitsLevel, swappableWords, findTranslatedWord, usableEngine, usableLevel })`,
     { self },
   );
 }
-const { LANGUAGES, DEFAULT_SETTINGS, LEVELS, suitsLevel, usableLevel } = load();
+const {
+  LANGUAGES, DEFAULT_SETTINGS, LEVELS, WORD_FORMS, suitsLevel, swappableWords, findTranslatedWord, usableLevel,
+} = load();
 
 test('beginner accepts short everyday sentences', () => {
   for (const sentence of [
@@ -56,11 +58,12 @@ test('default settings are valid', () => {
   assert.ok(LEVELS[DEFAULT_SETTINGS.level]);
 });
 
-for (const [code, { name, noChrome, onlyLevel, opus }] of Object.entries(LANGUAGES)) {
+for (const [code, { name, noChrome, noWords, onlyLevel, opus }] of Object.entries(LANGUAGES)) {
   test(`${name} is set up properly`, () => {
     assert.ok(name);
     assert.ok(opus || !noChrome, 'needs at least one translator');
     if (onlyLevel) assert.ok(LEVELS[onlyLevel]);
+    assert.ok(noWords || WORD_FORMS[code], 'words.js needs to know its word endings');
     if (!opus) return;
     if (opus.bundled) {
       for (const file of ['config.json', 'tokenizer.json', 'tokenizer_config.json',
@@ -104,4 +107,30 @@ test('websites cannot reach into the extension', () => {
   const manifest = JSON.parse(read('manifest.json'));
   assert.equal(manifest.web_accessible_resources, undefined);
   assert.equal(manifest.externally_connectable, undefined);
+});
+
+test('swaps only everyday nouns and adjectives that appear once', () => {
+  const words = (sentence) => [...swappableWords(sentence)].map(({ word }) => word);
+  assert.deepEqual(words('Scientists said the old house was built over a Roman road.'), ['old', 'house', 'road']);
+  assert.deepEqual(words('The dog saw another dog near the well-known dog-house in Green Park.'), []);
+  assert.deepEqual(words('Our new house'), []);
+});
+
+test('finds the translated word only when the meaning matches', () => {
+  const cases = [
+    // language, word, noun, alone, sentence, expected
+    ['es', 'house', true, 'casa', 'En este caso la antigua casa se construyó aquí.', 'casa'],
+    ['es', 'house', true, 'la casa', 'En este caso el hogar es antiguo.', null],
+    ['es', 'bank', true, 'banco', 'Estaba sentado en la orilla del río.', null],
+    ['es', 'dog', true, 'Perro.', 'Los perros pueden reconocer las caras.', 'perros'],
+    ['es', 'tired', false, 'cansado', 'Estaban cansadas después de caminar.', 'cansadas'],
+    ['es', 'month', true, 'mes', 'Ella me dijo que no.', null],
+    ['es', 'hotel', true, 'hotel', 'El hotel es grande.', null],
+    ['de', 'house', true, 'Haus', 'Die Häuser sind alt.', 'Häuser'],
+    ['de', 'old', false, 'alt', 'Das alte Haus ist dort.', 'alte'],
+    ['de', 'wine', true, 'Wein', 'Das Kind weint und ich weine.', null],
+  ];
+  for (const [language, word, noun, alone, sentence, expected] of cases) {
+    assert.equal(findTranslatedWord({ language, word, noun, alone, sentence }), expected, `${alone} in: ${sentence}`);
+  }
 });

@@ -28,10 +28,14 @@ Click the extension's icon to change:
     when Chrome's isn't available.
 - **My level**: Beginner (up to 10 words, everyday vocabulary, simple grammar),
   Intermediate (up to 15 words) or Advanced (up to 25 words, any vocabulary).
-- **How many of those sentences** are translated.
+- **Single words in other sentences**: sentences that don't suit your level, or contain links
+  or formatting, get one everyday word swapped instead. Not available for Welsh.
+- **How many sentences** are changed.
 - Whether it's on, for everything or for the current site.
 
-The vocabulary list and level rules are in `extension/levels.js`.
+The vocabulary list and level rules are in `extension/levels.js`. A single word is only
+swapped if translating the sentence and translating the word by itself give the same word,
+so that it has the right meaning (`extension/words.js`).
 
 ## Adding a language
 
@@ -59,4 +63,4 @@ while they run, set the environment variable `HEADED=1`.
 
 - Both translators run on your computer and make mistakes, so don't treat them as a
   grammar reference.
-- Sentences containing links, bold text or other formatting are left in English.
+- Sentences containing links, bold text or other formatting are never translated whole.
