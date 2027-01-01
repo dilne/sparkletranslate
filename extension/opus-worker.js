@@ -3,6 +3,7 @@ import { pipeline, env } from './vendor/transformers.min.js';
 
 env.cacheKey = 'opus-mt'; // also used in opus.js
 env.useWasmCache = false;
+env.localModelPath = new URL('./models/', import.meta.url).href;
 env.backends.onnx.wasm.numThreads = 1; // more was barely faster when measured
 env.backends.onnx.wasm.wasmPaths = {
   mjs: new URL('./vendor/ort-wasm-simd-threaded.mjs', import.meta.url).href,
@@ -14,13 +15,14 @@ const loaded = new Map(); // model id -> promise of a translator
 function load(model, download) {
   if (!loaded.has(model.id)) {
     // Only the setup page may go online. Otherwise the model has to be saved already.
-    env.allowLocalModels = !download;
+    const online = download && !model.bundled;
+    env.allowLocalModels = !online;
     const progress = new Map();
     loaded.set(model.id, pipeline('translation', model.id, {
       revision: model.revision,
       dtype: 'q8',
       device: 'wasm',
-      local_files_only: !download,
+      local_files_only: !online,
       progress_callback: ({ status, file, loaded: bytes, total }) => {
         if (status !== 'progress' || !file.endsWith('.onnx')) return;
         progress.set(file, bytes / total);

@@ -2,8 +2,10 @@
 
 // Languages to learn. To add one, add an entry using a code Chrome's translator supports:
 // https://developer.chrome.com/docs/ai/translator-api#supported-languages
-// `opus` is optional: a model for browsers without Chrome's translator. It's pinned to one
-// revision so the model can't change unexpectedly.
+// - opus: optional, a model for browsers without Chrome's translator. It's pinned to one
+//   revision so it can't change unexpectedly. `bundled` ones are in the models folder.
+// - noChrome: Chrome's translator doesn't support this language.
+// - onlyLevel: keeps to one level, for translators that are only good enough for that.
 const LANGUAGES = {
   es: {
     name: 'Spanish',
@@ -19,6 +21,16 @@ const LANGUAGES = {
       id: 'Xenova/opus-mt-en-de',
       revision: '1ca130c44c4c5441ef16d48aae521a424ab644f7',
       size: '106 MB',
+    },
+  },
+  cy: {
+    name: 'Welsh (experimental)',
+    noChrome: true,
+    onlyLevel: 'beginner',
+    opus: {
+      id: 'techiaith/mt-dspec-health-en-cy',
+      label: 'Techiaith',
+      bundled: true,
     },
   },
 };
@@ -41,7 +53,9 @@ const languagePair = (language) => ({ sourceLanguage: 'en', targetLanguage: lang
 // The translator to use: the chosen one if it's possible here, otherwise the other one.
 function usableEngine({ engine, language }) {
   const possible = [];
-  if ('Translator' in self) possible.push('chrome');
+  if ('Translator' in self && !LANGUAGES[language]?.noChrome) possible.push('chrome');
   if (LANGUAGES[language]?.opus) possible.push('opus');
   return possible.includes(engine) ? engine : possible[0];
 }
+
+const usableLevel = ({ level, language }) => LANGUAGES[language]?.onlyLevel ?? level;

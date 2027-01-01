@@ -32,6 +32,10 @@ const downloads = {
     intro.textContent = `This browser has no translator for ${name}. Try desktop Chrome 138 or later.`;
     return;
   }
+  if (engine === 'opus' && model.bundled) {
+    intro.textContent = `${name} comes with the extension, so there's nothing to download.`;
+    return;
+  }
   intro.textContent = engine === 'chrome'
     ? `Chrome needs to download its English to ${name} translator.`
     : `Sprinkle Translate needs to download the Opus-MT English to ${name} model (${model.size}) from huggingface.co.`;

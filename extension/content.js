@@ -79,7 +79,7 @@
         if (raw.length > MAX_SENTENCE_CHARS) continue;
         const start = sentence.start + sentence.text.indexOf(raw);
         const clean = raw.replace(/\s+/g, ' ');
-        if (!suitsLevel(clean, settings.level) || !isChosen(clean)) continue;
+        if (!suitsLevel(clean, usableLevel(settings)) || !isChosen(clean)) continue;
 
         // Only take sentences that sit entirely inside one text node.
         let offset = 0;

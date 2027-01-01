@@ -4,6 +4,7 @@
 async function isOpusReady(language) {
   const model = LANGUAGES[language]?.opus;
   if (!model) return false;
+  if (model.bundled) return true;
   const cache = await caches.open('opus-mt'); // also used in opus-worker.js
   const files = ['encoder_model_quantized', 'decoder_model_merged_quantized'].map((name) =>
     cache.match(`https://huggingface.co/${model.id}/resolve/${model.revision}/onnx/${name}.onnx`));

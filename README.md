@@ -1,7 +1,7 @@
 # Sprinkle Translate
 
 A Chrome extension for learning a language. As you browse English pages, it swaps short
-sentences for the language you're learning: Spanish or German. Click a highlighted
+sentences for the language you're learning: Spanish, German or Welsh. Click a highlighted
 sentence to see the English, and click again to go back.
 
 ## Install
@@ -19,7 +19,8 @@ open pages.
 
 Click the extension's icon to change:
 
-- **I'm learning**: the language to translate into, Spanish or German.
+- **I'm learning**: the language to translate into. Welsh is experimental: it's less accurate, so
+  it's limited to Beginner, and it only uses its own model, which comes with the extension.
 - **Translator**:
   - **Chrome's own**: the default. Fast, but not available in Brave.
   - **Opus-MT**: a separate model for each language, about 110 MB each, downloaded from
@@ -37,6 +38,8 @@ The vocabulary list and level rules are in `extension/levels.js`.
 Add an entry to `LANGUAGES` in `extension/settings.js`, for example `fr: { name: 'French' }`.
 It then appears in the menu, and the menu offers its one-time download when it's selected.
 To offer Opus-MT for it too, add an `opus` entry like the ones for Spanish and German.
+If there's no ready-made browser version of a model, `tools/convert_model.py` can make one,
+as it did for Welsh.
 
 ## Limits
 
