@@ -1,8 +1,8 @@
 # Sprinkle Translate
 
 A Chrome extension for learning a language. As you browse English pages, it swaps short
-sentences for the language you're learning (Spanish for now). Click a highlighted sentence to see the English, and click again
-to go back.
+sentences for the language you're learning: Spanish or German. Click a highlighted
+sentence to see the English, and click again to go back.
 
 ## Install
 
@@ -11,17 +11,18 @@ to go back.
 3. In the setup tab that opens, click **Download translator** and wait for it to finish.
    This happens once and can take a few minutes.
 
-Works in desktop Chrome 138 or later, and in Brave using Opus-MT. After changing the code, press the reload button on
-the extension's card in `chrome://extensions`, then refresh any open pages.
+Works in desktop Chrome 138 or later, and in Brave using Opus-MT. After changing the code,
+press the reload button on the extension's card in `chrome://extensions`, then refresh any
+open pages.
 
 ## Settings
 
 Click the extension's icon to change:
 
-- **I'm learning**: the language to translate into. Only Spanish so far.
+- **I'm learning**: the language to translate into, Spanish or German.
 - **Translator**:
   - **Chrome's own**: the default. Fast, but not available in Brave.
-  - **Opus-MT**: a 113 MB model made for English to Spanish, downloaded from
+  - **Opus-MT**: a separate model for each language, about 110 MB each, downloaded from
     huggingface.co. Slower (roughly half a second per sentence), and used automatically
     when Chrome's isn't available.
 - **My level**: Beginner (up to 10 words, everyday vocabulary, simple grammar),
@@ -35,7 +36,7 @@ The vocabulary list and level rules are in `extension/levels.js`.
 
 Add an entry to `LANGUAGES` in `extension/settings.js`, for example `fr: { name: 'French' }`.
 It then appears in the menu, and the menu offers its one-time download when it's selected.
-To offer Opus-MT for it too, add an `opus` entry like the one for Spanish.
+To offer Opus-MT for it too, add an `opus` entry like the ones for Spanish and German.
 
 ## Limits
 

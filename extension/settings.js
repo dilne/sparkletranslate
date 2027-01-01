@@ -13,6 +13,14 @@ const LANGUAGES = {
       size: '113 MB',
     },
   },
+  de: {
+    name: 'German',
+    opus: {
+      id: 'Xenova/opus-mt-en-de',
+      revision: '1ca130c44c4c5441ef16d48aae521a424ab644f7',
+      size: '106 MB',
+    },
+  },
 };
 
 const DEFAULT_SETTINGS = {
